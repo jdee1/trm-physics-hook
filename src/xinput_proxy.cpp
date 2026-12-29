@@ -1,10 +1,55 @@
 #include "physics_solver.hpp"
 #include <Windows.h>
-#include <Xinput.h>
+#include <guiddef.h>
 #include <atomic>
 #include <mutex>
 
 extern PhysicsSolver g_solver;
+
+#ifndef XINPUT_GAMEPAD_X
+#define XINPUT_GAMEPAD_X 0x4000
+#endif
+
+struct XINPUT_GAMEPAD {
+    WORD wButtons;
+    BYTE bLeftTrigger;
+    BYTE bRightTrigger;
+    SHORT sThumbLX;
+    SHORT sThumbLY;
+    SHORT sThumbRX;
+    SHORT sThumbRY;
+};
+
+struct XINPUT_STATE {
+    DWORD dwPacketNumber;
+    XINPUT_GAMEPAD Gamepad;
+};
+
+struct XINPUT_VIBRATION {
+    WORD wLeftMotorSpeed;
+    WORD wRightMotorSpeed;
+};
+
+struct XINPUT_CAPABILITIES {
+    BYTE Type;
+    BYTE SubType;
+    WORD Flags;
+    XINPUT_GAMEPAD Gamepad;
+    XINPUT_VIBRATION Vibration;
+};
+
+struct XINPUT_BATTERY_INFORMATION {
+    BYTE BatteryType;
+    BYTE BatteryLevel;
+};
+
+struct XINPUT_KEYSTROKE {
+    WORD VirtualKey;
+    WCHAR Unicode;
+    WORD Flags;
+    BYTE UserIndex;
+    BYTE HidCode;
+};
 
 namespace {
 
@@ -18,7 +63,7 @@ using FnXInputSetState = DWORD(WINAPI*)(DWORD, XINPUT_VIBRATION*);
 using FnXInputGetCaps = DWORD(WINAPI*)(DWORD, DWORD, XINPUT_CAPABILITIES*);
 using FnXInputGetDSound = DWORD(WINAPI*)(DWORD, GUID*, GUID*);
 using FnXInputGetBattery = DWORD(WINAPI*)(DWORD, BYTE, XINPUT_BATTERY_INFORMATION*);
-using FnXInputGetKeystroke = DWORD(WINAPI*)(DWORD, DWORD, PXINPUT_KEYSTROKE);
+using FnXInputGetKeystroke = DWORD(WINAPI*)(DWORD, DWORD, XINPUT_KEYSTROKE*);
 using FnXInputGetStateEx = DWORD(WINAPI*)(DWORD, void*);
 using FnXInputWaitGuide = DWORD(WINAPI*)(DWORD, DWORD, LPOVERLAPPED);
 using FnXInputCancelGuide = DWORD(WINAPI*)(DWORD);
@@ -110,7 +155,7 @@ DWORD WINAPI XInputGetBatteryInformation(DWORD dwUserIndex, BYTE devType, XINPUT
     return pGetBattery ? pGetBattery(dwUserIndex, devType, pBattery) : ERROR_DEVICE_NOT_CONNECTED;
 }
 
-DWORD WINAPI XInputGetKeystroke(DWORD dwUserIndex, DWORD dwReserved, PXINPUT_KEYSTROKE pKeystroke) {
+DWORD WINAPI XInputGetKeystroke(DWORD dwUserIndex, DWORD dwReserved, XINPUT_KEYSTROKE* pKeystroke) {
     EnsureRealXInputLoaded();
     return pGetKeystroke ? pGetKeystroke(dwUserIndex, dwReserved, pKeystroke) : ERROR_DEVICE_NOT_CONNECTED;
 }
