@@ -10,8 +10,18 @@ FetchContent_Declare(
   minhook
   GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git
   GIT_TAG        v1.3.4
+  GIT_SHALLOW    TRUE
+  SOURCE_SUBDIR  cmake-not-used
 )
 FetchContent_MakeAvailable(minhook)
+
+add_library(minhook STATIC
+  "${minhook_SOURCE_DIR}/src/buffer.c"
+  "${minhook_SOURCE_DIR}/src/hook.c"
+  "${minhook_SOURCE_DIR}/src/trampoline.c"
+  "${minhook_SOURCE_DIR}/src/hde/hde64.c"
+)
+target_include_directories(minhook PUBLIC "${minhook_SOURCE_DIR}/include")
 
 add_library(xinput1_3 SHARED
   xinput1_3.def
